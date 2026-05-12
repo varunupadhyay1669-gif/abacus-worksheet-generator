@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MathEinstein — Abacus Worksheet Generator</title>
+<style>
+  :root {
+    --bg: #fbf6ec;
+    --sidebar: #f3ead7;
+    --ink: #1f1c18;
+    --muted: #6b6356;
+    --accent: #b4622a;
+    --accent-soft: #e7d2b6;
+    --line: #d6c7a8;
+    --paper: #ffffff;
+    --shadow: 0 4px 18px rgba(60, 40, 10, 0.08);
+    --r: 8px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  .app {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ============== SIDEBAR ============== */
+  .controls {
+    background: var(--sidebar);
+    border-right: 1px solid var(--line);
+    padding: 18px 18px 24px;
+    overflow-y: auto;
+    max-height: 100vh;
+    position: sticky;
+    top: 0;
+  }
+  .brand {
+    display: flex; align-items: baseline; gap: 8px;
+    margin-bottom: 4px;
+  }
+  .brand .logo {
+    font-weight: 800; letter-spacing: 0.5px; color: var(--accent);
+    font-size: 20px;
+  }
+  .brand .sub { font-size: 12px; color: var(--muted); }
+  .tag {
+    font-size: 11px; color: var(--muted); font-style: italic; margin-bottom: 14px;
+  }
+
+  .section { margin-bottom: 14px; }
+  .section h3 {
+    margin: 0 0 6px;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--muted); font-weight: 700;
+  }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  .pill {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 6px 10px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.15s;
+    color: var(--ink);
+    user-select: none;
+  }
+  .pill:hover:not(.disabled):not(.active) { background: #fff8ec; }
+  .pill.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .pill.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: #efe6d2;
+  }
+
+  input[type=text], input[type=date], input[type=number] {
+    width: 100%;
+    padding: 7px 9px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    font-size: 13px;
+  }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  .slider-wrap {
+    display: grid; grid-template-columns: 1fr 44px; gap: 8px; align-items: center;
+  }
+  .slider-val {
+    text-align: center;
+    background: white; border: 1px solid var(--line); border-radius: var(--r);
+    padding: 4px 0; font-size: 13px; font-weight: 600;
+  }
+
+  .toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    background: white; border: 1px solid var(--line); border-radius: var(--r);
+    padding: 7px 10px; font-size: 13px; cursor: pointer;
+  }
+  .toggle .sw {
+    width: 34px; height: 18px; border-radius: 999px; background: #d6cdb6; position: relative; transition: 0.15s;
+  }
+  .toggle .sw::after {
+    content: '';
+    position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    background: white; border-radius: 50%; transition: 0.15s;
+  }
+  .toggle.on .sw { background: var(--accent); }
+  .toggle.on .sw::after { left: 18px; }
+
+  .btn {
+    background: var(--accent); color: white; border: none;
+    border-radius: var(--r); padding: 9px 12px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: 0.15s;
+  }
+  .btn:hover { filter: brightness(0.95); }
+  .btn.ghost { background: white; color: var(--ink); border: 1px solid var(--line); }
+  .btn.ghost:hover { background: #fff8ec; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  hr.divider { border: none; border-top: 1px solid var(--line); margin: 14px 0; }
+
+  /* ============== PREVIEW ============== */
+  .preview {
+    padding: 24px;
+    display: flex; flex-direction: column; align-items: center;
+    background: var(--bg);
+  }
+  .preview-toolbar {
+    width: 100%; max-width: 1000px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .preview-toolbar .left { font-size: 13px; color: var(--muted); }
+  .preview-toolbar .right { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .worksheet {
+    background: var(--paper);
+    box-shadow: var(--shadow);
+    padding: 28px 32px;
+    width: 100%;
+    max-width: 1000px;
+    min-height: 1000px;
+    border-radius: 4px;
+  }
+  .worksheet.size-a4 { aspect-ratio: 1 / 1.414; }
+  .worksheet.size-letter { aspect-ratio: 8.5 / 11; }
+
+  .ws-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 14px;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .ws-title { font-size: 20px; font-weight: 700; margin: 0; }
+  .ws-brand { font-size: 11px; color: var(--muted); text-align: right; }
+  .ws-fields {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+    font-size: 13px;
+  }
+  .ws-field { display: flex; gap: 6px; align-items: baseline; border-bottom: 1px solid #999; padding-bottom: 2px; }
+  .ws-field .label { color: #555; font-weight: 600; white-space: nowrap; }
+  .ws-field .value { flex: 1; }
+
+  .questions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px 18px;
+  }
+  .q {
+    position: relative;
+    padding: 8px 6px 6px;
+    border-radius: 4px;
+  }
+  .q .q-label {
+    font-size: 12px; font-weight: 700; color: var(--muted);
+    margin-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .q .lock {
+    cursor: pointer; opacity: 0.4; font-size: 13px;
+    background: transparent; border: none; padding: 0;
+  }
+  .q .lock.on { opacity: 1; color: var(--accent); }
+
+  .q .col-top, .q .col-bot {
+    border-top: 2px solid var(--ink);
+    margin: 4px 0;
+  }
+  .q .rows {
+    font-family: 'JetBrains Mono', 'Courier New', ui-monospace, monospace;
+    font-size: 18px;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+  }
+  .q .rows .r {
+    display: grid;
+    grid-template-columns: 1.2em 1fr;
+    text-align: right;
+    column-gap: 2px;
+  }
+  .q .rows .r .op { text-align: center; color: var(--ink); }
+  .q .rows .r .v { text-align: right; padding-right: 4px; }
+
+  .q .ans {
+    display: flex; align-items: baseline; gap: 8px;
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 15px;
+    padding-right: 4px;
+    justify-content: flex-end;
+  }
+  .q .ans .label { font-size: 12px; color: var(--muted); }
+  .q .ans .val { min-width: 4ch; text-align: right; border-bottom: 1px solid #888; }
+
+  .ws-footer {
+    margin-top: 24px;
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--muted);
+    border-top: 1px solid #ccc;
+    padding-top: 8px;
+  }
+
+  .toast {
+    position: fixed; top: 14px; right: 14px;
+    background: #d94f3c; color: white; padding: 10px 14px;
+    border-radius: var(--r); box-shadow: var(--shadow);
+    font-size: 13px; max-width: 320px;
+    animation: pop 0.2s ease;
+    z-index: 1000;
+  }
+  @keyframes pop { from { transform: translateY(-8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  /* ============== PRINT ============== */
+  @media print {
+    body { background: white; }
+    .controls, .preview-toolbar, .lock { display: none !important; }
+    .app { display: block; }
+    .preview { padding: 0; display: block; background: white; }
+    .worksheet {
+      box-shadow: none; border-radius: 0;
+      width: 100%; max-width: none; min-height: auto;
+      padding: 14mm 14mm;
+      aspect-ratio: auto;
+    }
+    .questions { gap: 12px 14px; }
+    .q .rows { font-size: 14pt; }
+    @page { size: A4; margin: 0; }
+    .worksheet.size-letter { }
+    @page letter { size: letter; margin: 0; }
+  }
+
+  /* ============== MOBILE ============== */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .controls { position: relative; max-height: none; }
+    .questions { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="controls">
+    <div class="brand">
+      <span class="logo">MathEinstein</span>
+      <span class="sub">Worksheet Studio</span>
+    </div>
+    <div class="tag">"Math is not difficult, math is invisible."</div>
+
+    <div class="section">
+      <h3>Worksheet Title</h3>
+      <input type="text" id="title" />
+    </div>
+
+    <div class="section">
+      <h3>Student Info</h3>
+      <div class="row" style="flex-direction:column; gap:6px;">
+        <input type="text" id="studentName" placeholder="Student name" />
+        <div class="grid2">
+          <input type="date" id="date" />
+          <input type="text" id="classLabel" placeholder="Class / Level label" />
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <div class="section">
+      <h3>Student Level</h3>
+      <div class="row" id="levelPills"></div>
+    </div>
+
+    <div class="section">
+      <h3>Digit Type</h3>
+      <div class="row" id="digitPills">
+        <button class="pill" data-digit="single">Single</button>
+        <button class="pill" data-digit="double">Double</button>
+        <button class="pill" data-digit="triple">Triple</button>
+        <button class="pill" data-digit="mixed">Mixed</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Operations</h3>
+      <div class="row" id="opPills">
+        <button class="pill" data-op="add">Addition</button>
+        <button class="pill" data-op="sub">Subtraction</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Formula Focus</h3>
+      <div class="row" id="formulaPills">
+        <button class="pill" data-formula="direct">Direct</button>
+        <button class="pill" data-formula="small">+5 (Small)</button>
+        <button class="pill" data-formula="big">+10 (Big)</button>
+        <button class="pill" data-formula="mixed">Mixed</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Rows per Question</h3>
+      <div class="slider-wrap">
+        <input type="range" id="rowsRange" min="3" max="15" />
+        <div class="slider-val" id="rowsVal">5</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Number of Questions</h3>
+      <div class="slider-wrap">
+        <input type="range" id="qRange" min="4" max="20" />
+        <div class="slider-val" id="qVal">8</div>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <div class="section">
+      <h3>Display</h3>
+      <div style="display:grid; gap:6px;">
+        <div class="toggle" id="answersToggle">
+          <span>Show Answer Key</span><span class="sw"></span>
+        </div>
+        <div class="row">
+          <button class="pill" data-paper="a4">A4</button>
+          <button class="pill" data-paper="letter">US Letter</button>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <div class="section">
+      <h3>Generation</h3>
+      <div class="btn-row">
+        <button class="btn" id="regenUnlocked">Regenerate Unlocked</button>
+        <button class="btn ghost" id="regenAll">Regenerate All</button>
+      </div>
+      <div style="margin-top:6px;">
+        <button class="btn ghost" id="unlockAll" style="width:100%;">Unlock All</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Export</h3>
+      <div class="btn-row">
+        <button class="btn" id="btnPrint">Print / Save PDF</button>
+        <button class="btn ghost" id="btnHtml">Download HTML</button>
+      </div>
+      <div style="margin-top:6px;">
+        <button class="btn ghost" id="btnHtmlKey" style="width:100%;">Download Answer Key HTML</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="preview">
+    <div class="preview-toolbar">
+      <div class="left">Live preview — updates as you change settings.</div>
+      <div class="right">
+        <span id="genStatus" style="font-size:12px; color: var(--muted);"></span>
+      </div>
+    </div>
+
+    <div class="worksheet" id="worksheet"></div>
+  </main>
+</div>
+
+<script>
+// ============================================================
+//  STATE
+// ============================================================
+const LEVEL_DEFAULTS = {
+  1: { digit: 'single', ops: { add: true, sub: false }, formula: 'direct', rows: 5 },
+  2: { digit: 'single', ops: { add: true, sub: true },  formula: 'small',  rows: 5 },
+  3: { digit: 'single', ops: { add: true, sub: true },  formula: 'big',    rows: 5 },
+  4: { digit: 'single', ops: { add: true, sub: true },  formula: 'mixed',  rows: 5 },
+  5: { digit: 'double', ops: { add: true, sub: true },  formula: 'direct', rows: 7 },
+  6: { digit: 'double', ops: { add: true, sub: true },  formula: 'mixed',  rows: 7 },
+  7: { digit: 'triple', ops: { add: true, sub: true },  formula: 'mixed',  rows: 7 },
+  8: { digit: 'mixed',  ops: { add: true, sub: true },  formula: 'mixed',  rows: 7 },
+};
+
+const state = {
+  title: 'Abacus Practice Worksheet – Level 1',
+  studentName: '',
+  date: new Date().toISOString().slice(0, 10),
+  classLabel: '',
+  level: 1,
+  digitType: 'single',
+  ops: { add: true, sub: false },
+  formula: 'direct',
+  rowsPerQuestion: 5,
+  numQuestions: 8,
+  paperSize: 'a4',
+  showAnswers: false,
+  questions: [],
+};
+
+// ============================================================
+//  ABACUS LOGIC
+// ============================================================
+
+// Classify a single step as direct / small (5-complement) / big (10-complement).
+// Analysis is on the ones-digit interaction per PRD edge-case: "Apply formula logic to the ones digit place only."
+function classifyStep(prevTotal, op, value) {
+  const o = ((prevTotal % 10) + 10) % 10;   // safe ones digit
+  const d = value % 10;
+  if (d === 0) return 'direct';
+
+  if (op === '+') {
+    if (o + d > 9) return 'big';
+    if (d <= 4) {
+      if (o < 5) return (o + d <= 4) ? 'direct' : 'small';
+      // o >= 5, o+d <= 9 ⇒ (o-5)+d <= 4 — direct on lower beads
+      return 'direct';
+    }
+    if (d === 5) {
+      return (o < 5) ? 'direct' : 'big'; // o>=5 with d=5 means o+d>=10 (would be big), handled above
+    }
+    // d 6..9, o+d <= 9 ⇒ o <= 3 ⇒ +5 then +(d-5) direct
+    return 'direct';
+  } else {
+    if (o < d) return 'big';
+    if (d <= 4) {
+      if (o < 5) return 'direct';
+      return (o - 5 >= d) ? 'direct' : 'small';
+    }
+    if (d === 5) return (o >= 5) ? 'direct' : 'big';
+    // d 6..9, o >= d >= 6, so o >= 6 → -5 then -(d-5) direct
+    return 'direct';
+  }
+}
+
+function digitRange(kind) {
+  switch (kind) {
+    case 'single': return [1, 9];
+    case 'double': return [10, 99];
+    case 'triple': return [100, 999];
+    case 'mixed':  return null;  // pick per-row
+    default:       return [1, 9];
+  }
+}
+
+function pickValue(digitType) {
+  if (digitType === 'mixed') {
+    const r = Math.random();
+    const kind = r < 0.45 ? 'single' : (r < 0.85 ? 'double' : 'triple');
+    return pickValue(kind);
+  }
+  const [lo, hi] = digitRange(digitType);
+  return lo + Math.floor(Math.random() * (hi - lo + 1));
+}
+
+function pickOp(ops) {
+  const allowed = [];
+  if (ops.add) allowed.push('+');
+  if (ops.sub) allowed.push('−');
+  if (!allowed.length) return '+';
+  return allowed[Math.floor(Math.random() * allowed.length)];
+}
+
+function maxValueForDigit(digitType) {
+  if (digitType === 'mixed') return 999;
+  return digitRange(digitType)[1];
+}
+
+// Try to generate a column matching the formula focus & non-negative invariant.
+function tryGenerateColumn(rows, digitType, ops, formula) {
+  const upper = maxValueForDigit(digitType) * Math.max(rows, 5);
+  // Seed value (positive, no operator).
+  const seed = Math.max(1, pickValue(digitType));
+  const steps = [{ op: null, value: seed }];
+  let total = seed;
+
+  for (let i = 1; i < rows; i++) {
+    let chosen = null;
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const op = pickOp(ops);
+      const v = pickValue(digitType);
+      const nt = op === '+' ? total + v : total - v;
+      if (nt < 0) continue;
+      if (nt > upper) continue;
+      const cls = classifyStep(total, op, v);
+
+      // Preference based on formula:
+      if (formula === 'direct' && cls !== 'direct') {
+        if (attempt < 50) continue;     // try hard for direct
+      } else if (formula === 'small' && cls === 'big') {
+        if (attempt < 40) continue;
+      } else if (formula === 'big' && cls === 'small') {
+        if (attempt < 40) continue;
+      }
+
+      chosen = { op, value: v, cls };
+      break;
+    }
+    if (!chosen) return null;
+    steps.push({ op: chosen.op, value: chosen.value, cls: chosen.cls });
+    total = chosen.op === '+' ? total + chosen.value : total - chosen.value;
+  }
+
+  return { steps, answer: total };
+}
+
+function columnSatisfies(col, formula, rows) {
+  if (!col) return false;
+  // Verify never-negative invariant.
+  let t = col.steps[0].value;
+  if (t < 0) return false;
+  for (let i = 1; i < col.steps.length; i++) {
+    t = col.steps[i].op === '+' ? t + col.steps[i].value : t - col.steps[i].value;
+    if (t < 0) return false;
+  }
+  if (t !== col.answer) return false;
+
+  const triggers = col.steps.slice(1).map(s => s.cls);  // ignore seed
+  const totalT = triggers.length;
+  const smalls = triggers.filter(x => x === 'small').length;
+  const bigs   = triggers.filter(x => x === 'big').length;
+  const directs= triggers.filter(x => x === 'direct').length;
+
+  if (formula === 'direct') {
+    // For direct mode, prefer mostly direct but allow some incidental friends
+    // for multi-digit ranges where pure direct is hard.
+    return directs / Math.max(1, totalT) >= 0.7;
+  }
+  if (formula === 'small') {
+    return smalls / Math.max(1, totalT) >= 0.6;
+  }
+  if (formula === 'big') {
+    return bigs / Math.max(1, totalT) >= 0.6;
+  }
+  if (formula === 'mixed') {
+    if (rows >= 5) return smalls >= 2 && bigs >= 2;
+    return smalls >= 1 && bigs >= 1;
+  }
+  return true;
+}
+
+function generateColumn(rows, digitType, ops, formula) {
+  // If no ops allowed, force addition.
+  const effectiveOps = (ops.add || ops.sub) ? ops : { add: true, sub: false };
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const c = tryGenerateColumn(rows, digitType, effectiveOps, formula);
+    if (columnSatisfies(c, formula, rows)) return c;
+  }
+  // Best-effort fallback: return any valid (non-negative) column even if formula ratio missed.
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const c = tryGenerateColumn(rows, digitType, effectiveOps, formula);
+    if (c) {
+      // Validate non-negative & answer.
+      let t = c.steps[0].value;
+      let ok = true;
+      for (let i = 1; i < c.steps.length; i++) {
+        t = c.steps[i].op === '+' ? t + c.steps[i].value : t - c.steps[i].value;
+        if (t < 0) { ok = false; break; }
+      }
+      if (ok && t === c.answer) return c;
+    }
+  }
+  return null;
+}
+
+// ============================================================
+//  GENERATION
+// ============================================================
+let nextId = 1;
+function newQuestion() {
+  const col = generateColumn(state.rowsPerQuestion, state.digitType, state.ops, state.formula);
+  if (!col) {
+    return { id: nextId++, error: true, steps: [], answer: 0, locked: false };
+  }
+  return { id: nextId++, steps: col.steps, answer: col.answer, locked: false };
+}
+
+function generateAll(preserveLocks) {
+  let warnings = 0;
+  const next = [];
+  for (let i = 0; i < state.numQuestions; i++) {
+    const old = state.questions[i];
+    if (preserveLocks && old && old.locked) {
+      next.push(old);
+      continue;
+    }
+    const q = newQuestion();
+    if (q.error) warnings++;
+    next.push(q);
+  }
+  state.questions = next;
+  if (warnings > 0) {
+    showToast(`Could not generate valid questions for ${warnings} column${warnings>1?'s':''}. Try reducing rows or adjusting formula.`);
+  }
+}
+
+// ============================================================
+//  RENDERING
+// ============================================================
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+function fmtSigned(op, value) {
+  if (op === '+') return '+' + value;
+  if (op === '−' || op === '-') return '−' + value;
+  return String(value);
+}
+
+function renderWorksheet() {
+  const ws = $('#worksheet');
+  ws.className = 'worksheet size-' + state.paperSize;
+
+  const dateStr = state.date ? new Date(state.date + 'T00:00').toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+
+  let qHtml = '';
+  state.questions.forEach((q, i) => {
+    const lockOn = q.locked ? 'on' : '';
+    const lockSym = q.locked ? '🔒' : '🔓';
+    let rowsHtml = '';
+    q.steps.forEach((s, idx) => {
+      if (idx === 0) {
+        rowsHtml += `<div class="r"><span class="op"></span><span class="v">${s.value}</span></div>`;
+      } else {
+        rowsHtml += `<div class="r"><span class="op">${s.op === '+' ? '+' : '−'}</span><span class="v">${s.value}</span></div>`;
+      }
+    });
+    const ansVal = state.showAnswers ? q.answer : '';
+    qHtml += `
+      <div class="q" data-id="${q.id}">
+        <div class="q-label">
+          <span>Q${i+1}</span>
+          <button class="lock ${lockOn}" data-lock="${q.id}" title="Lock to preserve on regenerate">${lockSym}</button>
+        </div>
+        <div class="col-top"></div>
+        <div class="rows">${rowsHtml || '<div class="r"><span class="op"></span><span class="v">—</span></div>'}</div>
+        <div class="col-bot"></div>
+        <div class="ans"><span class="label">Ans:</span><span class="val">${ansVal}</span></div>
+      </div>
+    `;
+  });
+
+  ws.innerHTML = `
+    <div class="ws-header">
+      <h2 class="ws-title">${escapeHtml(state.title)}</h2>
+      <div class="ws-brand">MathEinstein Tutoring Studio<br/><em>Math is not difficult, math is invisible.</em></div>
+    </div>
+    <div class="ws-fields">
+      <div class="ws-field"><span class="label">Name:</span><span class="value">${escapeHtml(state.studentName)}</span></div>
+      <div class="ws-field"><span class="label">Date:</span><span class="value">${escapeHtml(dateStr)}</span></div>
+      <div class="ws-field"><span class="label">Class:</span><span class="value">${escapeHtml(state.classLabel || ('Level ' + state.level))}</span></div>
+    </div>
+    <div class="questions">${qHtml}</div>
+    <div class="ws-footer">
+      <span>Level ${state.level} · ${labelDigit(state.digitType)} · ${labelOps(state.ops)} · ${labelFormula(state.formula)}</span>
+      <span>Total Correct: ____ / ${state.numQuestions}</span>
+    </div>
+  `;
+
+  // Hook lock buttons.
+  $$('.lock').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const id = parseInt(btn.dataset.lock, 10);
+      const q = state.questions.find(x => x.id === id);
+      if (q) { q.locked = !q.locked; renderWorksheet(); }
+    });
+  });
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function labelDigit(d) {
+  return { single: 'Single digit', double: 'Double digit', triple: 'Triple digit', mixed: 'Mixed digits' }[d] || d;
+}
+function labelOps(o) {
+  if (o.add && o.sub) return 'Addition + Subtraction';
+  if (o.add) return 'Addition';
+  if (o.sub) return 'Subtraction';
+  return '';
+}
+function labelFormula(f) {
+  return {
+    direct: 'Direct only',
+    small: 'Small friend (+5)',
+    big: 'Big friend (+10)',
+    mixed: 'Mixed formulas',
+  }[f] || f;
+}
+
+// ============================================================
+//  CONSTRAINTS  (which controls are valid for the selected level)
+// ============================================================
+function allowedFor(level) {
+  // What digit types / ops / formulas are valid for a given level.
+  // We use the level table from PRD §2 but stay permissive — disable the truly invalid ones.
+  const digit = new Set();
+  const ops = new Set();
+  const formula = new Set();
+  if (level === 1) { digit.add('single'); ops.add('add'); formula.add('direct'); }
+  else if (level === 2) { digit.add('single'); ops.add('add'); ops.add('sub'); formula.add('direct'); formula.add('small'); }
+  else if (level === 3) { digit.add('single'); ops.add('add'); ops.add('sub'); formula.add('direct'); formula.add('big'); }
+  else if (level === 4) { digit.add('single'); ops.add('add'); ops.add('sub'); formula.add('direct'); formula.add('small'); formula.add('big'); formula.add('mixed'); }
+  else if (level === 5) { digit.add('single'); digit.add('double'); digit.add('mixed'); ops.add('add'); ops.add('sub'); formula.add('direct'); }
+  else if (level === 6) { digit.add('single'); digit.add('double'); digit.add('mixed'); ops.add('add'); ops.add('sub'); formula.add('direct'); formula.add('small'); formula.add('big'); formula.add('mixed'); }
+  else if (level === 7) { digit.add('single'); digit.add('double'); digit.add('triple'); digit.add('mixed'); ops.add('add'); ops.add('sub'); formula.add('direct'); formula.add('small'); formula.add('big'); formula.add('mixed'); }
+  else { /* 8 */ digit.add('single'); digit.add('double'); digit.add('triple'); digit.add('mixed'); ops.add('add'); ops.add('sub'); formula.add('direct'); formula.add('small'); formula.add('big'); formula.add('mixed'); }
+  return { digit, ops, formula };
+}
+
+function refreshConstraintsUI() {
+  const a = allowedFor(state.level);
+
+  // Digit pills
+  $$('#digitPills .pill').forEach(btn => {
+    const v = btn.dataset.digit;
+    const ok = a.digit.has(v);
+    btn.classList.toggle('disabled', !ok);
+    btn.classList.toggle('active', state.digitType === v);
+    btn.title = ok ? '' : `Not available for Level ${state.level}`;
+  });
+  // Op pills
+  $$('#opPills .pill').forEach(btn => {
+    const v = btn.dataset.op;
+    const ok = a.ops.has(v);
+    btn.classList.toggle('disabled', !ok);
+    btn.classList.toggle('active', !!state.ops[v]);
+    btn.title = ok ? '' : `Not available for Level ${state.level}`;
+  });
+  // Formula pills
+  $$('#formulaPills .pill').forEach(btn => {
+    const v = btn.dataset.formula;
+    const ok = a.formula.has(v);
+    btn.classList.toggle('disabled', !ok);
+    btn.classList.toggle('active', state.formula === v);
+    btn.title = ok ? '' : `Not available for Level ${state.level}`;
+  });
+  // Paper
+  $$('[data-paper]').forEach(btn => btn.classList.toggle('active', state.paperSize === btn.dataset.paper));
+  // Level pills
+  $$('#levelPills .pill').forEach(btn => btn.classList.toggle('active', parseInt(btn.dataset.level, 10) === state.level));
+  // Toggle
+  $('#answersToggle').classList.toggle('on', state.showAnswers);
+}
+
+// ============================================================
+//  EVENT WIRING
+// ============================================================
+function buildLevelPills() {
+  const wrap = $('#levelPills');
+  wrap.innerHTML = '';
+  for (let i = 1; i <= 8; i++) {
+    const b = document.createElement('button');
+    b.className = 'pill';
+    b.dataset.level = i;
+    b.textContent = i;
+    b.style.minWidth = '34px';
+    b.addEventListener('click', () => applyLevel(i));
+    wrap.appendChild(b);
+  }
+}
+
+function applyLevel(L) {
+  state.level = L;
+  const d = LEVEL_DEFAULTS[L];
+  state.digitType = d.digit;
+  state.ops = { ...d.ops };
+  state.formula = d.formula;
+  state.rowsPerQuestion = d.rows;
+  state.title = `Abacus Practice Worksheet – Level ${L}`;
+  // Sync UI
+  $('#title').value = state.title;
+  $('#rowsRange').value = state.rowsPerQuestion;
+  $('#rowsVal').textContent = state.rowsPerQuestion;
+  refreshConstraintsUI();
+  scheduleRegen();
+}
+
+function scheduleRegen() {
+  refreshConstraintsUI();
+  clearTimeout(scheduleRegen._t);
+  scheduleRegen._t = setTimeout(() => {
+    // Regenerate UNLOCKED on parameter change.
+    generateAll(true);
+    renderWorksheet();
+  }, 300);
+}
+
+function bindControls() {
+  // Text inputs
+  $('#title').addEventListener('input', e => { state.title = e.target.value; renderWorksheet(); });
+  $('#studentName').addEventListener('input', e => { state.studentName = e.target.value; renderWorksheet(); });
+  $('#date').addEventListener('input', e => { state.date = e.target.value; renderWorksheet(); });
+  $('#classLabel').addEventListener('input', e => { state.classLabel = e.target.value; renderWorksheet(); });
+
+  // Digit pills
+  $$('#digitPills .pill').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.classList.contains('disabled')) return;
+    state.digitType = btn.dataset.digit;
+    scheduleRegen();
+  }));
+  // Op pills (toggle, but ensure at least one op chosen if available)
+  $$('#opPills .pill').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.classList.contains('disabled')) return;
+    const v = btn.dataset.op;
+    const newVal = !state.ops[v];
+    const allowed = allowedFor(state.level).ops;
+    // Don't allow turning both off.
+    const other = v === 'add' ? 'sub' : 'add';
+    if (!newVal && !state.ops[other]) return;
+    state.ops[v] = newVal;
+    // If turning on sub but allowed says no — block.
+    if (!allowed.has(v) && newVal) return;
+    scheduleRegen();
+  }));
+  // Formula pills
+  $$('#formulaPills .pill').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.classList.contains('disabled')) return;
+    state.formula = btn.dataset.formula;
+    scheduleRegen();
+  }));
+  // Paper pills
+  $$('[data-paper]').forEach(btn => btn.addEventListener('click', () => {
+    state.paperSize = btn.dataset.paper;
+    refreshConstraintsUI();
+    renderWorksheet();
+  }));
+
+  // Sliders
+  const rowsRange = $('#rowsRange');
+  const rowsVal = $('#rowsVal');
+  rowsRange.addEventListener('input', () => {
+    state.rowsPerQuestion = parseInt(rowsRange.value, 10);
+    rowsVal.textContent = state.rowsPerQuestion;
+    scheduleRegen();
+  });
+  const qRange = $('#qRange');
+  const qVal = $('#qVal');
+  qRange.addEventListener('input', () => {
+    state.numQuestions = parseInt(qRange.value, 10);
+    qVal.textContent = state.numQuestions;
+    scheduleRegen();
+  });
+
+  // Answer toggle
+  $('#answersToggle').addEventListener('click', () => {
+    state.showAnswers = !state.showAnswers;
+    refreshConstraintsUI();
+    renderWorksheet();
+  });
+
+  // Regenerate
+  $('#regenUnlocked').addEventListener('click', () => { generateAll(true); renderWorksheet(); });
+  $('#regenAll').addEventListener('click', () => { generateAll(false); renderWorksheet(); });
+  $('#unlockAll').addEventListener('click', () => {
+    state.questions.forEach(q => q.locked = false);
+    renderWorksheet();
+  });
+
+  // Export
+  $('#btnPrint').addEventListener('click', () => window.print());
+  $('#btnHtml').addEventListener('click', () => downloadStandalone(false));
+  $('#btnHtmlKey').addEventListener('click', () => downloadStandalone(true));
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+let toastTimer = null;
+function showToast(msg) {
+  const old = document.querySelector('.toast');
+  if (old) old.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.remove(), 4500);
+}
+
+// ============================================================
+//  DOWNLOAD HTML  (self-contained worksheet)
+// ============================================================
+function downloadStandalone(withAnswers) {
+  const originalShow = state.showAnswers;
+  state.showAnswers = withAnswers;
+  renderWorksheet();
+  const wsHtml = $('#worksheet').outerHTML;
+  state.showAnswers = originalShow;
+  renderWorksheet();
+
+  const styles = collectInlineStyles();
+  const doc = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(state.title)}${withAnswers ? ' — Answer Key' : ''}</title>
+<style>
+  body { background: white; margin: 0; padding: 14mm; font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f1c18; }
+  ${styles}
+  @media print { body { padding: 0; } }
+  @page { size: ${state.paperSize === 'a4' ? 'A4' : 'letter'}; margin: 14mm; }
+  .lock { display: none !important; }
+  .worksheet { box-shadow: none; max-width: none; padding: 0; min-height: auto; aspect-ratio: auto; }
+</style>
+</head>
+<body>
+${wsHtml}
+</body>
+</html>`;
+
+  const filename = (state.title || 'worksheet').replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 60)
+    + (withAnswers ? '_answer_key' : '') + '.html';
+  const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Pull the inline <style> rules we use for the worksheet so the standalone file
+// renders identically without external CSS.
+function collectInlineStyles() {
+  return `
+  .ws-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #1f1c18; padding-bottom: 8px; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+  .ws-title { font-size: 20px; font-weight: 700; margin: 0; }
+  .ws-brand { font-size: 11px; color: #6b6356; text-align: right; }
+  .ws-fields { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; margin-bottom: 18px; font-size: 13px; }
+  .ws-field { display: flex; gap: 6px; align-items: baseline; border-bottom: 1px solid #999; padding-bottom: 2px; }
+  .ws-field .label { color: #555; font-weight: 600; white-space: nowrap; }
+  .ws-field .value { flex: 1; }
+  .questions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 18px; }
+  .q { padding: 8px 6px 6px; border-radius: 4px; }
+  .q .q-label { font-size: 12px; font-weight: 700; color: #6b6356; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .q .col-top, .q .col-bot { border-top: 2px solid #1f1c18; margin: 4px 0; }
+  .q .rows { font-family: 'JetBrains Mono', 'Courier New', ui-monospace, monospace; font-size: 18px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+  .q .rows .r { display: grid; grid-template-columns: 1.2em 1fr; text-align: right; column-gap: 2px; }
+  .q .rows .r .op { text-align: center; }
+  .q .rows .r .v { text-align: right; padding-right: 4px; }
+  .q .ans { display: flex; align-items: baseline; gap: 8px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 15px; padding-right: 4px; justify-content: flex-end; }
+  .q .ans .label { font-size: 12px; color: #6b6356; }
+  .q .ans .val { min-width: 4ch; text-align: right; border-bottom: 1px solid #888; }
+  .ws-footer { margin-top: 24px; display: flex; justify-content: space-between; font-size: 12px; color: #6b6356; border-top: 1px solid #ccc; padding-top: 8px; }
+  `;
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+function init() {
+  buildLevelPills();
+  bindControls();
+
+  // Initial form values
+  $('#title').value = state.title;
+  $('#studentName').value = state.studentName;
+  $('#date').value = state.date;
+  $('#classLabel').value = state.classLabel;
+  $('#rowsRange').value = state.rowsPerQuestion;
+  $('#rowsVal').textContent = state.rowsPerQuestion;
+  $('#qRange').value = state.numQuestions;
+  $('#qVal').textContent = state.numQuestions;
+
+  applyLevel(state.level);   // also triggers initial generate + render
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
